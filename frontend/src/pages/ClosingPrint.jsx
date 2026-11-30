@@ -15,17 +15,31 @@ const dateTimeBR = (iso) =>
 
 // onlyUsed: esconde as formas sem venda (economiza papel no bloco da vendedora)
 function Block({ title, totals, onlyUsed = false }) {
-  const rows = onlyUsed ? totals.by_payment.filter((p) => p.count > 0) : totals.by_payment;
+  const rows = onlyUsed ? totals.by_payment.filter((p) => p.count > 0 || p.refund_count > 0) : totals.by_payment;
   return (
     <>
       <div className="r-title">{title}</div>
       {rows.length === 0 && <div className="r-note">Nenhuma venda</div>}
       {rows.map((p) => (
-        <div className="r-line" key={p.payment_method_id}>
-          <span>{p.name} ({p.count})</span>
-          <span>{formatBRL(p.total)}</span>
+        <div key={p.payment_method_id}>
+          <div className="r-line">
+            <span>{p.name} ({p.count})</span>
+            <span>{formatBRL(p.total)}</span>
+          </div>
+          {p.refund_count > 0 && (
+            <div className="r-line r-qty">
+              <span>&nbsp;&nbsp;estornos ({p.refund_count})</span>
+              <span>− {formatBRL(p.refunded)}</span>
+            </div>
+          )}
         </div>
       ))}
+      {totals.refund_count > 0 && (
+        <>
+          <div className="r-line"><span>Vendido</span><span>{formatBRL(totals.gross)}</span></div>
+          <div className="r-line"><span>Estornos ({totals.refund_count})</span><span>− {formatBRL(totals.refunded)}</span></div>
+        </>
+      )}
       <div className="r-line r-total"><span>TOTAL</span><span>{formatBRL(totals.total)}</span></div>
       <div className="r-line"><span>Vendas / itens</span><span>{totals.count} / {totals.items}</span></div>
       <div className="r-line"><span>Recebido (sem fiado)</span><span>{formatBRL(totals.received)}</span></div>

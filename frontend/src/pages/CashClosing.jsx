@@ -15,22 +15,31 @@ function PaymentTable({ totals }) {
     <div className="table-wrap">
       <table className="closing-table">
         <thead>
-          <tr><th>Forma de pagamento</th><th className="num">Vendas</th><th className="num">Total</th></tr>
+          <tr>
+            <th>Forma de pagamento</th><th className="num">Vendas</th><th className="num">Vendido</th>
+            <th className="num">Estornos</th><th className="num">Líquido</th>
+          </tr>
         </thead>
         <tbody>
           {totals.by_payment.map((p) => (
-            <tr key={p.payment_method_id} className={p.count === 0 ? "dim" : ""}>
+            <tr key={p.payment_method_id} className={p.count === 0 && p.refund_count === 0 ? "dim" : ""}>
               <td>
                 {p.name}
                 {p.is_store_credit && <span className="tag tag-gap">desconto em folha</span>}
               </td>
               <td className="num">{p.count}</td>
+              <td className="num">{formatBRL(p.gross)}</td>
+              <td className="num">{p.refund_count > 0 ? `− ${formatBRL(p.refunded)} (${p.refund_count})` : "—"}</td>
               <td className="num">{formatBRL(p.total)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr><td>Total</td><td className="num">{totals.count}</td><td className="num">{formatBRL(totals.total)}</td></tr>
+          <tr>
+            <td>Total</td><td className="num">{totals.count}</td><td className="num">{formatBRL(totals.gross)}</td>
+            <td className="num">{totals.refund_count > 0 ? `− ${formatBRL(totals.refunded)} (${totals.refund_count})` : "—"}</td>
+            <td className="num">{formatBRL(totals.total)}</td>
+          </tr>
         </tfoot>
       </table>
     </div>
@@ -93,10 +102,17 @@ export default function CashClosing() {
 
           <div className="kpis">
             <div className="kpi">
-              <span>Total vendido</span>
+              <span>Total vendido (líquido)</span>
               <strong>{formatBRL(data.day.total)}</strong>
               <small>{data.day.count} venda(s) · {data.day.items} item(ns)</small>
             </div>
+            {data.day.refund_count > 0 && (
+              <div className="kpi">
+                <span>Estornos</span>
+                <strong>− {formatBRL(data.day.refunded)}</strong>
+                <small>{data.day.refund_count} estorno(s) feito(s) no dia</small>
+              </div>
+            )}
             <div className="kpi">
               <span>Recebido no caixa</span>
               <strong>{formatBRL(data.day.received)}</strong>

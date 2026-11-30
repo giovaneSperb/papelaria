@@ -93,6 +93,10 @@ class Sale(Base):
     items: Mapped[list["SaleItem"]] = relationship(
         back_populates="sale", cascade="all, delete-orphan", lazy="selectin", order_by="SaleItem.id"
     )
+    # Estorno (None = venda válida)
+    cancellation: Mapped["SaleCancellation | None"] = relationship(
+        back_populates="sale", lazy="selectin", uselist=False
+    )
 
 
 class SaleItem(Base):
@@ -111,6 +115,32 @@ class SaleItem(Base):
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
     sale: Mapped[Sale] = relationship(back_populates="items")
+
+
+class SaleCancellation(Base):
+    """Log de estorno: uma venda só pode ser estornada uma vez (sale_id único).
+
+    Guarda uma cópia do total e da forma de pagamento no momento do estorno, para
+    o fechamento de caixa do dia do estorno descontar o valor da forma certa.
+    """
+
+    __tablename__ = "sale_cancellations"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id"), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))  # administrador que estornou
+    payment_method_id: Mapped[int] = mapped_column(ForeignKey("payment_methods.id"))
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    reason: Mapped[str] = mapped_column(String(300))
+    # Itens voltaram para o estoque? (não volta se o produto estava danificado, por ex.)
+    restocked: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+
+    sale: Mapped[Sale] = relationship(back_populates="cancellation")
+    user: Mapped[User] = relationship(lazy="joined")
+    payment_method: Mapped[PaymentMethod] = relationship(lazy="joined")
 
 
 class StoreSettings(Base):

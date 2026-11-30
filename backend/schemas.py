@@ -213,6 +213,30 @@ class SaleItemOut(BaseModel):
     subtotal: float
 
 
+class CancellationIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+    restock: bool = True
+
+    @field_validator("reason")
+    @classmethod
+    def clean(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if len(v) < 3:
+            raise ValueError("Informe o motivo do estorno")
+        return v
+
+
+class CancellationOut(BaseModel):
+    id: int
+    sale_id: int
+    created_at: datetime
+    canceled_by: str
+    reason: str
+    restocked: bool
+    total: float
+    payment_method: str
+
+
 class SaleOut(BaseModel):
     id: int
     created_at: datetime
@@ -224,6 +248,13 @@ class SaleOut(BaseModel):
     amount_received: float | None
     change: float | None
     is_store_credit: bool
+    cancellation: CancellationOut | None = None
+
+
+class CancellationLogOut(CancellationOut):
+    sale_created_at: datetime
+    seller: str
+    customer: str | None
 
 
 # ---------- dados da papelaria (recibo)

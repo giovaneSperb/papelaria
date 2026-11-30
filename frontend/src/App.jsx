@@ -11,6 +11,7 @@ import Term from "./pages/Term.jsx";
 import CashClosing from "./pages/CashClosing.jsx";
 import ClosingPrint from "./pages/ClosingPrint.jsx";
 import Users from "./pages/Users.jsx";
+import Refunds from "./pages/Refunds.jsx";
 
 // Tela que abre ao entrar no sistema
 export const HOME = "/venda";
@@ -42,10 +43,12 @@ export default function App() {
         <Route path="/estoque" element={<Stock />} />
         <Route path="/clientes" element={<Customers />} />
         <Route path="/caixa" element={<CashClosing />} />
+        <Route path="/estornos" element={<AdminRoute><Refunds /></AdminRoute>} />
         <Route path="/usuarios" element={<AdminRoute><Users /></AdminRoute>} />
         <Route path="/configuracoes" element={<AdminRoute><Settings /></AdminRoute>} />
       </Route>
       <Route path="/recibo/:id" element={<PrivateRoute><Receipt /></PrivateRoute>} />
+      <Route path="/estorno/:id" element={<PrivateRoute><AdminRoute><Receipt kind="cancel" /></AdminRoute></PrivateRoute>} />
       <Route path="/termo/:id" element={<PrivateRoute><Term /></PrivateRoute>} />
       <Route path="/fechamento/impressao" element={<PrivateRoute><ClosingPrint /></PrivateRoute>} />
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />

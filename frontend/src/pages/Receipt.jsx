@@ -15,7 +15,9 @@ const FORMATS = {
 const dateTime = (iso) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export default function Receipt() {
+// kind="cancel": comprovante de estorno da venda (rota /estorno/:id)
+export default function Receipt({ kind = "sale" }) {
+  const isCancel = kind === "cancel";
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const embed = params.get("embed") === "1";
@@ -30,11 +32,12 @@ export default function Receipt() {
   useEffect(() => {
     Promise.all([api(`/sales/${id}`), api("/store")])
       .then(([s, st]) => {
+        if (isCancel && !s.cancellation) throw new Error(`A venda nº ${s.id} não foi estornada.`);
         setSale(s);
         setStore(st);
       })
       .catch((e) => setError(e.message));
-  }, [id]);
+  }, [id, isCancel]);
 
   const format = FORMATS[params.get("formato")] ? params.get("formato") : String(store?.paper_width ?? 80);
   const thermal = format !== "a4";
@@ -71,14 +74,15 @@ export default function Receipt() {
   }, [embed, ready, id]);
 
   useEffect(() => {
-    if (sale) document.title = `Recibo nº ${sale.id}`;
-  }, [sale]);
+    if (sale) document.title = `${isCancel ? "Estorno da venda" : "Recibo"} nº ${sale.id}`;
+  }, [sale, isCancel]);
 
   if (error) return <div className="center"><div className="error">{error}</div></div>;
   if (!sale || !store) return <div className="center">Carregando recibo…</div>;
 
   const setFormat = (f) => setParams((p) => { p.set("formato", f); return p; }, { replace: true });
   const itemsCount = sale.items.reduce((n, i) => n + i.quantity, 0);
+  const c = sale.cancellation;
 
   return (
     <div className={`receipt-page ${embed ? "embed" : ""}`}>
@@ -110,8 +114,23 @@ export default function Receipt() {
         </header>
 
         <hr />
-        <div className="r-title">RECIBO DE VENDA Nº {String(sale.id).padStart(6, "0")}</div>
-        <div className="r-line"><span>Data</span><span>{dateTime(sale.created_at)}</span></div>
+        {isCancel ? (
+          <>
+            <div className="r-title">COMPROVANTE DE ESTORNO</div>
+            <div className="r-line"><span>Estorno nº</span><span>{String(c.id).padStart(6, "0")}</span></div>
+            <div className="r-line"><span>Data do estorno</span><span>{dateTime(c.created_at)}</span></div>
+            <div className="r-line"><span>Autorizado por</span><span>{c.canceled_by}</span></div>
+            <hr />
+            <div className="r-line"><span>Venda original nº</span><span>{String(sale.id).padStart(6, "0")}</span></div>
+            <div className="r-line"><span>Data da venda</span><span>{dateTime(sale.created_at)}</span></div>
+          </>
+        ) : (
+          <>
+            <div className="r-title">RECIBO DE VENDA Nº {String(sale.id).padStart(6, "0")}</div>
+            {c && <div className="r-cancelled">VENDA ESTORNADA EM {dateTime(c.created_at)}</div>}
+            <div className="r-line"><span>Data</span><span>{dateTime(sale.created_at)}</span></div>
+          </>
+        )}
         <div className="r-line"><span>Atendente</span><span>{sale.seller}</span></div>
         {sale.customer && (
           <>
@@ -140,18 +159,42 @@ export default function Receipt() {
 
         <hr />
         <div className="r-line"><span>Itens</span><span>{itemsCount}</span></div>
-        <div className="r-line r-total"><span>TOTAL</span><span>{formatBRL(sale.total)}</span></div>
-        <div className="r-line"><span>Pagamento</span><span>{sale.payment_method}</span></div>
-        {sale.amount_received != null && (
+        {isCancel ? (
           <>
-            <div className="r-line"><span>Valor recebido</span><span>{formatBRL(sale.amount_received)}</span></div>
-            <div className="r-line"><span>Troco</span><span>{formatBRL(sale.change)}</span></div>
+            <div className="r-line r-total"><span>ESTORNADO</span><span>{formatBRL(c.total)}</span></div>
+            <div className="r-line"><span>Forma de devolução</span><span>{c.payment_method}</span></div>
+            {sale.is_store_credit && <div className="r-note">Valor devolvido ao limite do fiado (desconto em folha cancelado)</div>}
+            <div className="r-line"><span>Itens ao estoque</span><span>{c.restocked ? "Sim" : "Não"}</span></div>
+            <hr />
+            <div className="r-label">Motivo</div>
+            <div className="r-reason">{c.reason}</div>
+            <div className="r-sign">
+              <span className="r-sign-line" />
+              <span>Assinatura do cliente</span>
+            </div>
+            <div className="r-sign">
+              <span className="r-sign-line" />
+              <span>{c.canceled_by} (responsável)</span>
+            </div>
+            <hr />
+            <div className="r-note">Documento sem valor fiscal</div>
+          </>
+        ) : (
+          <>
+            <div className="r-line r-total"><span>TOTAL</span><span>{formatBRL(sale.total)}</span></div>
+            <div className="r-line"><span>Pagamento</span><span>{sale.payment_method}</span></div>
+            {sale.amount_received != null && (
+              <>
+                <div className="r-line"><span>Valor recebido</span><span>{formatBRL(sale.amount_received)}</span></div>
+                <div className="r-line"><span>Troco</span><span>{formatBRL(sale.change)}</span></div>
+              </>
+            )}
+
+            <hr />
+            {store.footer && <div className="r-footer">{store.footer}</div>}
+            <div className="r-note">Documento sem valor fiscal</div>
           </>
         )}
-
-        <hr />
-        {store.footer && <div className="r-footer">{store.footer}</div>}
-        <div className="r-note">Documento sem valor fiscal</div>
       </article>
     </div>
   );

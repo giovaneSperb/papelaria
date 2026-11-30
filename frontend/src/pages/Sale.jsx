@@ -472,8 +472,8 @@ export default function Sale() {
               </thead>
               <tbody className="no-click">
                 {recent.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.id}</td>
+                  <tr key={s.id} className={s.cancellation ? "dim" : ""}>
+                    <td>{s.id}{s.cancellation && <span className="tag tag-off tag-gap">Estornada</span>}</td>
                     <td>{time(s.created_at)}</td>
                     <td>{s.customer ? s.customer.name : <span className="muted">—</span>}</td>
                     <td>{s.payment_method}</td>

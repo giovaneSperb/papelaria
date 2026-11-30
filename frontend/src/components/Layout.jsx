@@ -27,6 +27,7 @@ export default function Layout() {
             <NavLink to="/estoque">Estoque</NavLink>
             <NavLink to="/clientes">Clientes</NavLink>
             <NavLink to="/caixa">Caixa</NavLink>
+            {isAdmin && <NavLink to="/estornos">Estornos</NavLink>}
             {isAdmin && <NavLink to="/usuarios">Usuários</NavLink>}
             {isAdmin && <NavLink to="/configuracoes">Configurações</NavLink>}
           </nav>

@@ -28,6 +28,7 @@ def used_this_month(db: Session, customer_ids: list[int]) -> dict[int, Decimal]:
             PaymentMethod.is_store_credit.is_(True),
             Sale.customer_id.in_(customer_ids),
             Sale.created_at >= month_start(),
+            ~Sale.cancellation.has(),  # estornada: o valor volta para o limite
         )
         .group_by(Sale.customer_id)
     )
