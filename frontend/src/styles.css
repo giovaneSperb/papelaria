@@ -12,6 +12,76 @@
   color: var(--text);
   background: var(--bg);
 }
+
+:root[data-theme="dark"] {
+  --bg: #0f131a;
+  --card: #171d28;
+  --text: #e6ebf2;
+  --muted: #9aa5b6;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --border: #2a3344;
+  --error-bg: #3b1618;
+  --error: #f87171;
+  --success-bg: #123324;
+  --success: #4ade80;
+  --warn-bg: #33250c;
+  --warn: #fbbf24;
+  --row-hover: #1f2838;
+  color-scheme: dark;
+}
+
+input,
+select,
+textarea,
+button.secondary,
+.btn-secondary,
+.choice,
+.pay,
+.logo-box {
+  background: var(--card);
+  color: var(--text);
+}
+
+button.secondary:hover:not(:disabled),
+.btn-secondary:hover,
+.choice:hover:not(:disabled),
+.pay:hover:not(:disabled) {
+  background: var(--row-hover);
+}
+
+.pay.selected,
+.pay.selected:hover:not(:disabled) {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.tag {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .tag-off {
+  background: #232a36;
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .refund-done {
+  border-color: #6b2929;
+}
+
+:root[data-theme="dark"] .ac-name mark {
+  background: #7c5c00;
+  color: #fef08a;
+}
+
+:root[data-theme="dark"] .thumb,
+:root[data-theme="dark"] .logo-box {
+  background: #f8fafc;
+  color: #1d2330;
+}
+
 * { box-sizing: border-box; }
 body { margin: 0; }
 .center { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
